@@ -164,21 +164,38 @@ pronoun-resolver/
   .claude/
     pronoun-ledger.json     # Resolution metadata (auto-created)
     pronoun-resolver-analytics.jsonl  # Per-message stats (auto-created)
+  prompts/
+    eval-resolution.md      # Resolution rubric prompt used by the eval runner
   tests/
     test_log_resolution.py  # Unit tests for the ledger writer + sanitizer
   evals/
+    run_evals.py            # Hook-driven resolution eval runner
     cases.json              # Eval test cases
     results.json            # Eval results
 ```
 
 ## Tests
 
+**Unit tests** (deterministic, no deps, no network):
+
 ```bash
-python3 tests/test_log_resolution.py   # ledger writer, sanitizer, concurrency (no deps)
+python3 tests/test_log_resolution.py   # ledger writer, sanitizer, concurrency
 ```
 
-The `evals/` suite exercises resolution *behavior* via the `claude` CLI and is
-separate from these deterministic unit tests.
+**Resolution evals** (drives the real hook + the `claude` CLI):
+
+```bash
+python3 evals/run_evals.py             # all cases (haiku)
+python3 evals/run_evals.py --dry-run   # show prompts + detection, no LLM calls
+python3 evals/run_evals.py --model sonnet --case low-context-bare-pronoun
+```
+
+Each case is run through the actual `detect-pronouns.sh` hook (so detection is
+tested, not faked), then the injected flags + conversation context are scored
+against the current GREEN/YELLOW/RED/BLACK rubric in `prompts/eval-resolution.md`.
+Asking the user (`ask_user`) when there's no usable context is a PASS, not a
+failure. Eval runs snapshot and restore the analytics file so they never pollute
+real stats.
 
 ## Install
 
