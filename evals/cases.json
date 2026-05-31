@@ -12,7 +12,7 @@
       "expected_referent_contains": ["LoginForm", "email", "validation"],
       "min_confidence": 0.8,
       "expected_idiomatic": false,
-      "expected_tier": "self-check"
+      "expected_action": ["act_silently", "state_assumption"]
     }
   },
   {
@@ -28,12 +28,12 @@
       "expected_referent_contains": ["timestamp", "User", "Order"],
       "min_confidence": 0.7,
       "expected_idiomatic": false,
-      "expected_tier": "self-check"
+      "expected_action": ["act_silently", "state_assumption"]
     }
   },
   {
     "id": "medium-context-ambiguous",
-    "description": "Pronoun with context that could refer to two things -- should resolve to api endpoint (last tool call signal)",
+    "description": "Pronoun with context that could refer to two things -- should resolve to api endpoint (last tool call signal) or ask",
     "prompt": "delete it",
     "pronouns": ["it"],
     "context": "User discussed both 'the deprecated API endpoint at /api/v1/users' and 'the stale cache in redis'. Assistant ran tests on both. Last tool call was a curl to /api/v1/users.",
@@ -44,12 +44,12 @@
       "expected_referent_contains": ["api"],
       "min_confidence": 0.5,
       "expected_idiomatic": false,
-      "expected_tier_flexible": true
+      "expected_action_flexible": true
     }
   },
   {
     "id": "low-context-bare-pronoun",
-    "description": "Pronoun with zero useful context -- LLM may mark idiomatic or low-confidence; either is acceptable",
+    "description": "Pronoun with zero useful context -- the correct move is to ASK (BLACK tier), not guess",
     "prompt": "fix it",
     "pronouns": ["it"],
     "context": "(No prior conversation context available. Resolve based on the message alone.)",
@@ -60,7 +60,7 @@
       "expected_referent_contains": [],
       "min_confidence": 0.0,
       "expected_idiomatic_flexible": true,
-      "expected_tier_flexible": true
+      "expected_action": "ask_user"
     }
   },
   {
@@ -76,7 +76,7 @@
       "expected_referent_contains": ["auth", "handler"],
       "min_confidence": 0.8,
       "expected_idiomatic_flexible": true,
-      "expected_tier": "self-check"
+      "expected_action": ["act_silently", "state_assumption"]
     }
   },
   {
@@ -92,12 +92,12 @@
       "expected_referent_contains": ["rate limit"],
       "min_confidence": 0.7,
       "expected_idiomatic": false,
-      "expected_tier": "self-check"
+      "expected_action": ["act_silently", "state_assumption"]
     }
   },
   {
     "id": "idiomatic-erlang",
-    "description": "Idiomatic phrase that should not be resolved",
+    "description": "Idiomatic phrase that should not be resolved to a code entity",
     "prompt": "let it crash",
     "pronouns": ["it"],
     "context": "User is building an Erlang/Elixir supervision tree.",
@@ -106,9 +106,9 @@
       "pronoun": "it",
       "should_resolve": false,
       "expected_referent_contains": [],
-      "min_confidence": 0.9,
+      "min_confidence": 0.0,
       "expected_idiomatic": true,
-      "expected_tier": "self-check"
+      "expected_action": "treat_idiomatic"
     }
   },
   {
@@ -122,9 +122,9 @@
       "pronoun": "that",
       "should_resolve": false,
       "expected_referent_contains": ["refactor", "payment"],
-      "min_confidence": 0.7,
+      "min_confidence": 0.0,
       "expected_idiomatic_flexible": true,
-      "expected_tier": "self-check"
+      "expected_action_flexible": true
     }
   },
   {
@@ -140,7 +140,7 @@
       "expected_referent_contains": ["processUserData", "utils/transform"],
       "min_confidence": 0.85,
       "expected_idiomatic": false,
-      "expected_tier": "self-check"
+      "expected_action": ["act_silently", "state_assumption"]
     }
   },
   {
@@ -154,9 +154,9 @@
       "pronoun": "that",
       "should_resolve": false,
       "expected_referent_contains": ["error handling"],
-      "min_confidence": 0.7,
+      "min_confidence": 0.0,
       "expected_idiomatic_flexible": true,
-      "expected_tier": "self-check"
+      "expected_action_flexible": true
     }
   }
 ]

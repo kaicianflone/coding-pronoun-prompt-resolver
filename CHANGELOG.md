@@ -2,6 +2,17 @@
 
 All notable changes to the Pronoun Resolver skill are documented here.
 
+## [Unreleased]
+
+### Tooling
+- **Modernized the eval harness.** `evals/run_evals.py` now drives the real
+  `detect-pronouns.sh` hook (testing detection, not a hardcoded pronoun list) and
+  scores against the current GREEN/YELLOW/RED/BLACK rubric (`prompts/eval-resolution.md`).
+  Asking the user when there's no usable context (`ask_user`) is now a PASS instead
+  of a parse error. Replaces the orphaned standalone-resolver prompt that the v0.2.0
+  refactor had deleted. Eval runs snapshot/restore the analytics file so they don't
+  pollute real stats. No change to runtime skill behavior.
+
 ## [0.11.0] - 2026-05-31
 
 ### Added
