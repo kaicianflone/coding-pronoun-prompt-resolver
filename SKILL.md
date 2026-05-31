@@ -1,6 +1,6 @@
 ---
 name: pronoun-resolver
-version: 0.10.0
+version: 0.11.0
 description: |
   Detects ambiguous pronouns, vague referents, and bare imperatives in user messages
   and flags them for resolution using conversation context. Zero-latency detection via
@@ -71,6 +71,12 @@ The hook outputs a preamble followed by flags:
 Resolution accuracy is tracked at `~/.claude/skills/pronoun-resolver/.claude/pronoun-ledger.json`.
 When you resolve an ambiguous reference, log it. When the user corrects you
 ("no not that", "I meant X"), mark the previous resolution as corrected.
+
+**The hook injects a `[PRONOUN-RESOLVER-LOG: ...]` directive on every fire** with the exact
+`bin/log-resolution.py` command and ledger path, so the logging instruction is present even
+when this SKILL.md isn't loaded into context (the hook prints it; you run the command). Use that helper rather than hand-editing the JSON — it
+does an atomic read-modify-write and keeps `resolution_count` in sync. Do **not** log when
+you couldn't resolve (asked the user, false-positive flag, or no real referent).
 
 The ledger schema:
 ```json

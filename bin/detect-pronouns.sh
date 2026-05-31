@@ -126,7 +126,19 @@ fi
 # --- Output Phase ---
 
 if [ ${#FLAGS[@]} -gt 0 ]; then
+  LEDGER="$ANALYTICS_DIR/pronoun-ledger.json"
+  LOGGER="$SCRIPT_DIR/log-resolution.py"
+  # Single-quote the install-derived paths so a checkout path containing shell
+  # metacharacters ($(), backticks, quotes) can never become executable syntax
+  # if the directive is run through a shell. Embedded single quotes are escaped.
+  q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+  Q_LOGGER=$(q "$LOGGER")
+  Q_LEDGER=$(q "$LEDGER")
   # Compact preamble so Claude knows how to handle flags without needing SKILL.md loaded
   echo "[PRONOUN-RESOLVER: Resolve these using conversation context. HIGH confidence=act silently. MEDIUM=state assumption then act. LOW/no context=ask user first.]"
   printf '%s\n' "${FLAGS[@]}"
+  # Logging directive — runs the learning loop on EVERY fire, not just when SKILL.md is loaded.
+  echo "[PRONOUN-RESOLVER-LOG: After resolving (any tier, including silent GREEN), record it so the skill can self-calibrate. Run once per resolved reference:"
+  echo "  python3 $Q_LOGGER --ledger $Q_LEDGER --pronoun '<token>' --resolved-to '<referent>' --tier '<green|yellow|red|black>' --confidence '<0-1>'"
+  echo "  If you could NOT resolve (asked the user / no real referent / false-positive flag), do NOT log. If the user's next message corrects a prior resolution, run: python3 $Q_LOGGER --ledger $Q_LEDGER --correct-last . Never pass raw prompt text.]"
 fi
