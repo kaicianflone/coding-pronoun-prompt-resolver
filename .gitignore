@@ -2,3 +2,8 @@
 .claude/pronoun-resolver-analytics.jsonl
 pronoun-resolver-disabled
 .DS_Store
+
+__pycache__/
+*.pyc
+.claude/*.corrupt
+*.lock
