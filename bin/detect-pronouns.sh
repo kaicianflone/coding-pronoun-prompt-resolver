@@ -139,6 +139,7 @@ if [ ${#FLAGS[@]} -gt 0 ]; then
   printf '%s\n' "${FLAGS[@]}"
   # Logging directive — runs the learning loop on EVERY fire, not just when SKILL.md is loaded.
   echo "[PRONOUN-RESOLVER-LOG: After resolving (any tier, including silent GREEN), record it so the skill can self-calibrate. Run once per resolved reference:"
-  echo "  python3 $Q_LOGGER --ledger $Q_LEDGER --pronoun '<token>' --resolved-to '<referent>' --tier '<green|yellow|red|black>' --confidence '<0-1>'"
+  echo "  python3 $Q_LOGGER --ledger $Q_LEDGER --pronoun '<token>' --resolved-to '<referent>' --tier '<green|yellow|red|black>' --confidence '<0-1>' --context-signal '<last_edited_file|last_tool_call|conversation_topic|recent_symbol>'"
+  echo "  Set --context-signal to the cue you actually used to resolve it (which file you'd just edited, the last tool result, the running conversation topic, or a symbol/name mentioned). This is what lets the skill learn which cues are reliable — don't omit it."
   echo "  If you could NOT resolve (asked the user / no real referent / false-positive flag), do NOT log. If the user's next message corrects a prior resolution, run: python3 $Q_LOGGER --ledger $Q_LEDGER --correct-last . Never pass raw prompt text.]"
 fi
