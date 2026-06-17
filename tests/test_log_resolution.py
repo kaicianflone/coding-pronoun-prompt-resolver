@@ -127,6 +127,72 @@ with tempfile.TemporaryDirectory() as d:
     check(f"concurrent writes keep all {N} entries (no lost updates)",
           final["resolution_count"] == N)
 
+# --- calibration: context_reliability is correct/total per context signal ---
+def _led(resolutions):
+    d = lr._empty()
+    d["resolutions"] = resolutions
+    return d
+
+cal = lr.recompute_calibration(_led([
+    {"tier_used": "green", "context_signal_used": "conversation_topic", "was_corrected": False},
+    {"tier_used": "green", "context_signal_used": "conversation_topic", "was_corrected": False},
+    {"tier_used": "green", "context_signal_used": "conversation_topic", "was_corrected": True},
+    {"tier_used": "green", "context_signal_used": "last_tool_call", "was_corrected": False},
+    {"tier_used": "green", "context_signal_used": "last_tool_call", "was_corrected": False},
+]))
+rel = cal["context_reliability"]
+check("reliability = correct/total per signal (stored to 4dp)",
+      rel["conversation_topic"] == round(2/3, 4))
+check("reliability 100% when no corrections", rel["last_tool_call"] == 1.0)
+check("unseen signal keeps 0.5 default", rel["recent_symbol"] == 0.5)
+
+# --- calibration: empty context signal is ignored, not counted ---
+cal = lr.recompute_calibration(_led([
+    {"tier_used": "green", "context_signal_used": "", "was_corrected": True},
+    {"tier_used": "green", "context_signal_used": "conversation_topic", "was_corrected": False},
+]))
+check("empty signal does not pollute any bucket",
+      cal["context_reliability"]["conversation_topic"] == 1.0)
+
+# --- calibration: adaptive_threshold needs >=10 green samples to move ---
+few = lr.recompute_calibration(_led(
+    [{"tier_used": "green", "context_signal_used": "", "was_corrected": True}] * 5))
+check("threshold stays 0.8 under 10 green samples", few["adaptive_threshold"] == 0.8)
+
+# >=10 greens, all correct -> high accuracy -> relax threshold below 0.8
+hi = lr.recompute_calibration(_led(
+    [{"tier_used": "green", "context_signal_used": "", "was_corrected": False}] * 12))
+check("threshold relaxes below 0.8 when green accuracy is high", hi["adaptive_threshold"] < 0.8)
+
+# >=10 greens, >25% corrected -> low accuracy -> tighten threshold above 0.8
+lo_res = ([{"tier_used": "green", "context_signal_used": "", "was_corrected": True}] * 4
+          + [{"tier_used": "green", "context_signal_used": "", "was_corrected": False}] * 8)
+lo = lr.recompute_calibration(_led(lo_res))
+check("threshold tightens above 0.8 when green accuracy is low", lo["adaptive_threshold"] > 0.8)
+
+# --- calibration runs automatically through update_ledger (append) ---
+with tempfile.TemporaryDirectory() as d:
+    p = os.path.join(d, "ledger.json")
+    for _ in range(3):
+        lr.update_ledger(p, lambda l: l["resolutions"].append(
+            {"tier_used": "green", "context_signal_used": "conversation_topic",
+             "was_corrected": False}))
+    after = lr.load(p)
+    check("update_ledger recomputes reliability on append",
+          after["context_reliability"]["conversation_topic"] == 1.0)
+
+# --- calibration re-runs on --correct-last (reliability drops) ---
+with tempfile.TemporaryDirectory() as d:
+    p = os.path.join(d, "ledger.json")
+    for _ in range(2):
+        lr.update_ledger(p, lambda l: l["resolutions"].append(
+            {"tier_used": "green", "context_signal_used": "conversation_topic",
+             "was_corrected": False}))
+    lr.update_ledger(p, lambda l: l["resolutions"][-1].__setitem__("was_corrected", True))
+    after = lr.load(p)
+    check("correcting an entry lowers its signal reliability",
+          abs(after["context_reliability"]["conversation_topic"] - 0.5) < 1e-6)
+
 print()
 if _failures:
     print(f"{len(_failures)} FAILED: {_failures}")

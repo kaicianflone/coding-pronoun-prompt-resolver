@@ -165,12 +165,62 @@ def _lock(path):
         lf.close()
 
 
+# Canonical context signals the resolver reasons over. Each starts neutral (0.5)
+# and stays there until we have observations for it.
+DEFAULT_SIGNALS = ("last_edited_file", "last_tool_call", "conversation_topic", "recent_symbol")
+
+# Need a meaningful sample before nudging the ask/act threshold off its default.
+MIN_GREEN_SAMPLES = 10
+GREEN_ACC_HIGH = 0.9    # above this, green tier is trustworthy -> act more readily
+GREEN_ACC_LOW = 0.75    # below this, green is too eager -> ask more often
+THRESH_DEFAULT, THRESH_RELAXED, THRESH_TIGHT = 0.8, 0.7, 0.9
+
+
+def recompute_calibration(led):
+    """Derive context_reliability + adaptive_threshold from the resolution history.
+
+    This is the actual learning loop: per-signal reliability is correct/total for
+    every resolution tagged with that signal, and the threshold tightens when the
+    green tier is too eager (frequently corrected) or relaxes when it's reliable.
+    Mutates and returns `led`.
+    """
+    res = led.get("resolutions", [])
+
+    rel = {s: 0.5 for s in DEFAULT_SIGNALS}
+    counts = {}  # signal -> [correct, total]
+    for r in res:
+        sig = r.get("context_signal_used") or ""
+        if not sig:
+            continue
+        c = counts.setdefault(sig, [0, 0])
+        c[1] += 1
+        if not r.get("was_corrected"):
+            c[0] += 1
+    for sig, (correct, total) in counts.items():
+        rel[sig] = round(correct / total, 4)
+    led["context_reliability"] = rel
+
+    greens = [r for r in res if r.get("tier_used") == "green"]
+    threshold = THRESH_DEFAULT
+    if len(greens) >= MIN_GREEN_SAMPLES:
+        acc = sum(1 for r in greens if not r.get("was_corrected")) / len(greens)
+        if acc < GREEN_ACC_LOW:
+            threshold = THRESH_TIGHT
+        elif acc > GREEN_ACC_HIGH:
+            threshold = THRESH_RELAXED
+    led["adaptive_threshold"] = threshold
+    return led
+
+
 def update_ledger(path, mutate):
-    """Load -> mutate(led) -> save, all under an exclusive lock. Returns the ledger."""
+    """Load -> mutate(led) -> recalibrate -> save, all under an exclusive lock.
+
+    Returns the ledger."""
     with _lock(path):
         led = load(path)
         mutate(led)
         led["resolution_count"] = len(led.get("resolutions", []))
+        recompute_calibration(led)
         save(path, led)
         return led
 
